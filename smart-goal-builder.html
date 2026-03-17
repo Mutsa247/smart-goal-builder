@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SMART Goal Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #2d6a4f;
+    --green-light: #40916c;
+    --green-pale: #d8f3dc;
+    --green-mid: #b7e4c7;
+    --bg: #f9f9f7;
+    --surface: #ffffff;
+    --border: #e4e2dd;
+    --text: #1a1a18;
+    --muted: #6b6b62;
+    --hint: #9e9e93;
+    --s-bg: #eef7f1; --s-accent: #2d6a4f;
+    --m-bg: #edf4fb; --m-accent: #1d5fa8;
+    --a-bg: #fdf3e7; --a-accent: #9c5a00;
+    --r-bg: #f4edf8; --r-accent: #6b3a8a;
+    --t-bg: #fdedf0; --t-accent: #a33040;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  .page { max-width: 680px; margin: 0 auto; }
+
+  header {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: var(--green-pale);
+    color: var(--green);
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 6px;
+    line-height: 1.2;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+
+  .section:focus-within {
+    box-shadow: 0 0 0 2px rgba(45,106,79,0.15);
+    border-color: var(--green-light);
+  }
+
+  .sec-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .letter {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  .ls { background: var(--s-bg); color: var(--s-accent); }
+  .lm { background: var(--m-bg); color: var(--m-accent); }
+  .la { background: var(--a-bg); color: var(--a-accent); }
+  .lr { background: var(--r-bg); color: var(--r-accent); }
+  .lt { background: var(--t-bg); color: var(--t-accent); }
+
+  .sec-info { flex: 1; min-width: 0; }
+  .sec-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .sec-desc { font-size: 12px; color: var(--hint); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .fields { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+
+  .field label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .field input,
+  .field textarea {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    width: 100%;
+    transition: border-color 0.15s, background 0.15s;
+    line-height: 1.5;
+  }
+
+  .field input::placeholder,
+  .field textarea::placeholder { color: var(--hint); }
+
+  .field input:focus,
+  .field textarea:focus {
+    outline: none;
+    border-color: var(--green-light);
+    background: #fff;
+  }
+
+  .field textarea { resize: vertical; min-height: 72px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .generate-wrap { margin-top: 6px; }
+
+  .gen-btn {
+    width: 100%;
+    padding: 14px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    color: #fff;
+    background: var(--green);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    letter-spacing: -0.01em;
+  }
+
+  .gen-btn:hover { background: var(--green-light); }
+  .gen-btn:active { transform: scale(0.99); }
+  .gen-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+  .reset-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .reset-btn:hover { background: var(--surface); color: var(--text); }
+
+  .err {
+    color: #a33040;
+    font-size: 13px;
+    margin-top: 10px;
+    padding: 10px 14px;
+    background: var(--t-bg);
+    border-radius: 8px;
+    display: none;
+  }
+
+  .output {
+    margin-top: 16px;
+    background: var(--green);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: none;
+  }
+
+  .out-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--green-mid);
+    margin-bottom: 12px;
+  }
+
+  .out-text {
+    font-size: 15px;
+    color: #fff;
+    line-height: 1.8;
+    font-weight: 300;
+  }
+
+  .out-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .copy-btn {
+    flex: 1;
+    padding: 9px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--green);
+    background: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .copy-btn:hover { background: var(--green-pale); }
+
+  .new-btn {
+    flex: 1;
+    padding: 9px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.85);
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .new-btn:hover { background: rgba(255,255,255,0.22); }
+
+  .spin {
+    display: inline-block;
+    animation: spin 0.9s linear infinite;
+    margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 500px) {
+    body { padding: 1.25rem 1rem 3rem; }
+    .grid2 { grid-template-columns: 1fr; }
+    .sec-desc { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div class="tag">Goal Setting</div>
+    <h1>SMART Goal Builder</h1>
+    <p class="subtitle">Fill in each section, then generate a paragraph summary you can place at the top of your Notion goal page.</p>
+  </header>
+
+  <!-- SPECIFIC -->
+  <div class="section">
+    <div class="sec-header">
+      <div class="letter ls">S</div>
+      <div class="sec-info">
+        <div class="sec-name">Specific</div>
+        <div class="sec-desc">In as much detail as possible, what exactly am I trying to achieve?</div>
+      </div>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label>Clear outcome</label>
+        <textarea id="s_outcome" placeholder="What is the clear, specific outcome you want?"></textarea>
+      </div>
+      <div class="field">
+        <label>Definition of success</label>
+        <textarea id="s_success" placeholder="How will you know you've succeeded?"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEASURABLE -->
+  <div class="section">
+    <div class="sec-header">
+      <div class="letter lm">M</div>
+      <div class="sec-info">
+        <div class="sec-name">Measurable</div>
+        <div class="sec-desc">How will I track progress?</div>
+      </div>
+    </div>
+    <div class="fields">
+      <div class="grid2">
+        <div class="field"><label>Metric</label><input id="m_metric" type="text" placeholder="e.g. body weight (kg)"/></div>
+        <div class="field"><label>Tracking method</label><input id="m_method" type="text" placeholder="e.g. weekly weigh-in"/></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Current</label><input id="m_current" type="text" placeholder="e.g. 90kg"/></div>
+        <div class="field"><label>Target</label><input id="m_target" type="text" placeholder="e.g. 80kg"/></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACHIEVABLE -->
+  <div class="section">
+    <div class="sec-header">
+      <div class="letter la">A</div>
+      <div class="sec-info">
+        <div class="sec-name">Achievable</div>
+        <div class="sec-desc">What makes this realistic?</div>
+      </div>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label>Current baseline</label>
+        <textarea id="a_baseline" placeholder="Where are you starting from?"></textarea>
+      </div>
+      <div class="field">
+        <label>Required effort (time, money, resources)</label>
+        <textarea id="a_effort" placeholder="What will this realistically take?"></textarea>
+      </div>
+      <div class="field">
+        <label>Constraints (time, energy, resources)</label>
+        <textarea id="a_constraints" placeholder="What limitations do you need to work around?"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- RELEVANT -->
+  <div class="section">
+    <div class="sec-header">
+      <div class="letter lr">R</div>
+      <div class="sec-info">
+        <div class="sec-name">Relevant</div>
+        <div class="sec-desc">Why does this align with my life direction?</div>
+      </div>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label>Linked system (Fitness / Content / Career)</label>
+        <input id="r_system" type="text" placeholder="e.g. Fitness"/>
+      </div>
+      <div class="field">
+        <label>Linked skills</label>
+        <input id="r_skills" type="text" placeholder="e.g. discipline, nutrition knowledge"/>
+      </div>
+      <div class="field">
+        <label>Long-term impact</label>
+        <textarea id="r_impact" placeholder="How does achieving this move you forward long-term?"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIME-BOUND -->
+  <div class="section">
+    <div class="sec-header">
+      <div class="letter lt">T</div>
+      <div class="sec-info">
+        <div class="sec-name">Time-bound</div>
+        <div class="sec-desc">When will this be achieved?</div>
+      </div>
+    </div>
+    <div class="fields">
+      <div class="grid2">
+        <div class="field"><label>Deadline / target date</label><input id="t_deadline" type="text" placeholder="e.g. 30 June 2026"/></div>
+        <div class="field"><label>Milestones</label><input id="t_milestones" type="text" placeholder="e.g. −2kg by end of each month"/></div>
+      </div>
+      <div class="field">
+        <label>Review checkpoints</label>
+        <input id="t_checkpoints" type="text" placeholder="e.g. fortnightly check-in every Sunday"/>
+      </div>
+    </div>
+  </div>
+
+  <div class="generate-wrap">
+    <button class="gen-btn" id="gen-btn" onclick="generate()">Generate my SMART goal summary</button>
+    <button class="reset-btn" onclick="resetForm()">Clear all fields</button>
+  </div>
+
+  <div id="err" class="err"></div>
+
+  <div id="output" class="output">
+    <div class="out-label">Your SMART goal summary</div>
+    <p class="out-text" id="out-text"></p>
+    <div class="out-actions">
+      <button class="copy-btn" id="copy-btn" onclick="copyIt()">Copy to clipboard</button>
+      <button class="new-btn" onclick="newGoal()">Start a new goal</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function v(id){ return document.getElementById(id).value.trim(); }
+
+  async function generate(){
+    const fields = {
+      'Specific — Clear outcome': v('s_outcome'),
+      'Specific — Definition of success': v('s_success'),
+      'Measurable — Metric': v('m_metric'),
+      'Measurable — Current value': v('m_current'),
+      'Measurable — Target value': v('m_target'),
+      'Measurable — Tracking method': v('m_method'),
+      'Achievable — Current baseline': v('a_baseline'),
+      'Achievable — Required effort': v('a_effort'),
+      'Achievable — Constraints': v('a_constraints'),
+      'Relevant — Linked system': v('r_system'),
+      'Relevant — Linked skills': v('r_skills'),
+      'Relevant — Long-term impact': v('r_impact'),
+      'Time-bound — Deadline': v('t_deadline'),
+      'Time-bound — Milestones': v('t_milestones'),
+      'Time-bound — Review checkpoints': v('t_checkpoints'),
+    };
+
+    const err = document.getElementById('err');
+    err.style.display = 'none';
+
+    const filled = Object.values(fields).filter(v => v.length > 0);
+    if(filled.length === 0){
+      err.textContent = 'Please fill in at least one field before generating.';
+      err.style.display = 'block';
+      return;
+    }
+
+    const btn = document.getElementById('gen-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin">↻</span> Generating your summary…';
+    document.getElementById('output').style.display = 'none';
+
+    const lines = Object.entries(fields)
+      .filter(([,val]) => val)
+      .map(([k,val]) => `${k}: ${val}`)
+      .join('\n');
+
+    const prompt = `You are a professional goal-setting coach. Using the SMART goal inputs below, write a single compelling paragraph (90–130 words) to sit at the top of this person's goal page as a clear mission statement. It should weave together what they want to achieve, how they will measure it, why it is realistic, why it matters to them personally, and their deadline. Write in second person ("You are committed to…"). Make it motivating and specific — not generic. No bullet points, no headers, just one powerful paragraph.
+
+${lines}`;
+
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+      const data = await res.json();
+      const text = data.content?.[0]?.text;
+      if(!text) throw new Error('Empty response');
+      document.getElementById('out-text').textContent = text;
+      document.getElementById('output').style.display = 'block';
+      document.getElementById('output').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch(e) {
+      err.textContent = 'Something went wrong — please try again.';
+      err.style.display = 'block';
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = 'Generate my SMART goal summary';
+  }
+
+  function copyIt(){
+    const text = document.getElementById('out-text').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const b = document.getElementById('copy-btn');
+      b.textContent = '✓ Copied!';
+      setTimeout(() => b.textContent = 'Copy to clipboard', 2500);
+    });
+  }
+
+  function resetForm(){
+    ['s_outcome','s_success','m_metric','m_current','m_target','m_method',
+     'a_baseline','a_effort','a_constraints','r_system','r_skills','r_impact',
+     't_deadline','t_milestones','t_checkpoints'].forEach(id => {
+      const el = document.getElementById(id);
+      if(el) el.value = '';
+    });
+    document.getElementById('output').style.display = 'none';
+    document.getElementById('err').style.display = 'none';
+  }
+
+  function newGoal(){
+    resetForm();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
